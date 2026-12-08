@@ -7,6 +7,7 @@ from src.utils import (
     batch_count_lowercase,
     batch_count_uppercase,
     batch_count_whitespace,
+    batch_count_newlines,
 )
 
 
@@ -53,3 +54,9 @@ def test_batch_count_whitespace():
     texts = ["a b", "\t\n ", "None", "", None]
     expected = [1, 3, 0, 0, 0]
     assert batch_count_whitespace(texts) == expected
+
+
+def test_batch_count_newlines():
+    texts = ["a\nb", "no newlines", "\n\n", "", None]
+    expected = [1, 0, 2, 0, 0]
+    assert batch_count_newlines(texts) == expected
