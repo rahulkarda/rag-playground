@@ -1,3 +1,13 @@
+"""
+CLI utility for evaluating answer relevance and faithfulness in RAG outputs.
+
+Provides a command-line interface to score questions, answers, and ground-truth contexts
+using built-in relevance and faithfulness metrics. Input and output files are formatted as JSONL.
+
+Usage:
+    python -m src.eval_cli --input questions.jsonl --output results.jsonl [--faithfulness]
+    python -m src.main --input questions.jsonl --output results.jsonl [--faithfulness]
+"""
 import argparse
 import json
 from src.answer_relevance_scorer import answer_relevance_score
