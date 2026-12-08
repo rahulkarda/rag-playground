@@ -1,5 +1,13 @@
 import pytest
-from src.utils import flatten, normalize_text, batch_is_empty, batch_count_substring, batch_count_lowercase
+from src.utils import (
+    flatten,
+    normalize_text,
+    batch_is_empty,
+    batch_count_substring,
+    batch_count_lowercase,
+    batch_count_uppercase,
+    batch_count_whitespace,
+)
 
 
 def test_flatten_basic():
@@ -33,3 +41,15 @@ def test_batch_count_lowercase():
     texts = ["abcDEF", "ALLUP", "mixedCase", "", None]
     expected = [3, 0, 5, 0, 0]
     assert batch_count_lowercase(texts) == expected
+
+
+def test_batch_count_uppercase():
+    texts = ["abcDEF", "ALLUP", "mixedCase", "", None]
+    expected = [3, 5, 1, 0, 0]
+    assert batch_count_uppercase(texts) == expected
+
+
+def test_batch_count_whitespace():
+    texts = ["a b", "\t\n ", "None", "", None]
+    expected = [1, 3, 0, 0, 0]
+    assert batch_count_whitespace(texts) == expected
