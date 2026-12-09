@@ -8,6 +8,7 @@ from src.utils import (
     batch_count_uppercase,
     batch_count_whitespace,
     batch_count_newlines,
+    batch_strip,
 )
 
 
@@ -60,3 +61,9 @@ def test_batch_count_newlines():
     texts = ["a\nb", "no newlines", "\n\n", "", None]
     expected = [1, 0, 2, 0, 0]
     assert batch_count_newlines(texts) == expected
+
+
+def test_batch_strip():
+    texts = ["  leading", "trailing  ", " both ", "no_whitespace", "\t tabbed\n"]
+    expected = ["leading", "trailing", "both", "no_whitespace", "tabbed"]
+    assert batch_strip(texts) == expected
