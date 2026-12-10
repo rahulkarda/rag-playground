@@ -39,6 +39,9 @@ class BM25Reranker:
         Returns:
             List[Dict]: top-k reranked candidates, each with added 'bm25_score'
         """
+        if not candidates:
+            return []
+
         from rank_bm25 import BM25Okapi
         docs = [cand['text'] for cand in candidates]
         tokenized_docs = [self._tokenize(doc) for doc in docs]
@@ -46,9 +49,8 @@ class BM25Reranker:
         query_tokens = self._tokenize(query)
         scores = bm25.get_scores(query_tokens)
         top_idx = np.argsort(scores)[::-1][:self.k]
-        reranked = []
-        for idx in top_idx:
-            item = candidates[idx].copy()
-            item['bm25_score'] = float(scores[idx])
-            reranked.append(item)
-        return reranked
+
+        return [
+            {**candidates[idx], 'bm25_score': float(scores[idx])}
+            for idx in top_idx
+        ]
