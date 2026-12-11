@@ -14,7 +14,7 @@ Usage:
 
 Relies on rank_bm25 for sparse keyword matching. Designed for quick experimentation with reranking strategies.
 """
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Callable
 import numpy as np
 
 class BM25Reranker:
@@ -23,12 +23,21 @@ class BM25Reranker:
     scores each candidate using BM25, and returns top-k reranked candidates.
     This is useful as a reranking stage after initial retrieval (dense, hybrid, etc).
     """
-    def __init__(self, k: int = 5, k1: float = 1.5, b: float = 0.75):
+    def __init__(
+        self,
+        k: int = 5,
+        k1: float = 1.5,
+        b: float = 0.75,
+        tokenizer: Optional[Callable[[str], List[str]]] = None
+    ):
         self.k = k
         self.k1 = k1
         self.b = b
+        self.tokenizer = tokenizer
 
     def _tokenize(self, text: str) -> List[str]:
+        if self.tokenizer is not None:
+            return self.tokenizer(text)
         # Simple whitespace tokenizer
         return text.lower().split()
 
