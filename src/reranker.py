@@ -7,7 +7,7 @@ This module provides:
 
 Usage:
     from src.reranker import BM25Reranker
-    reranker = BM25Reranker(k=5)
+    reranker = BM25Reranker(k=5, k1=1.5, b=0.75)
     reranked = reranker.rerank(query, candidates)
     # candidates: list of dicts with 'text' field
     # reranked: top-k candidates with added 'bm25_score'
@@ -23,8 +23,10 @@ class BM25Reranker:
     scores each candidate using BM25, and returns top-k reranked candidates.
     This is useful as a reranking stage after initial retrieval (dense, hybrid, etc).
     """
-    def __init__(self, k: int = 5):
+    def __init__(self, k: int = 5, k1: float = 1.5, b: float = 0.75):
         self.k = k
+        self.k1 = k1
+        self.b = b
 
     def _tokenize(self, text: str) -> List[str]:
         # Simple whitespace tokenizer
@@ -45,7 +47,7 @@ class BM25Reranker:
         from rank_bm25 import BM25Okapi
         docs = [cand['text'] for cand in candidates]
         tokenized_docs = [self._tokenize(doc) for doc in docs]
-        bm25 = BM25Okapi(tokenized_docs)
+        bm25 = BM25Okapi(tokenized_docs, k1=self.k1, b=self.b)
         query_tokens = self._tokenize(query)
         scores = bm25.get_scores(query_tokens)
         top_idx = np.argsort(scores)[::-1][:self.k]
