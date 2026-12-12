@@ -26,6 +26,26 @@ def load_questions(path):
                 items.append(json.loads(line))
     return items
 
+
+def evaluate_item(item, include_faithfulness=False):
+    """
+    Score a single question, answer, and ground-truth entry.
+    """
+    q = item.get('question', '')
+    ans = item.get('answer', '')
+    gt = item.get('ground_truth', '')
+
+    result = {
+        'question': q,
+        'answer': ans,
+        'ground_truth': gt,
+        'relevance_score': answer_relevance_score(q, ans, gt)
+    }
+    if include_faithfulness:
+        result['faithfulness_score'] = answer_faithfulness_score(ans, gt)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description="RAG Evaluation CLI: answer-relevance & faithfulness scoring")
     parser.add_argument('--input', '-i', required=True,
@@ -37,22 +57,8 @@ def main():
     args = parser.parse_args()
 
     items = load_questions(args.input)
-    results = []
-    for idx, item in enumerate(items):
-        q = item.get('question', '')
-        ans = item.get('answer', '')
-        gt = item.get('ground_truth', '')
-        rel_score = answer_relevance_score(q, ans, gt)
-        out = {
-            'question': q,
-            'answer': ans,
-            'ground_truth': gt,
-            'relevance_score': rel_score
-        }
-        if args.faithfulness:
-            faith_score = answer_faithfulness_score(ans, gt)
-            out['faithfulness_score'] = faith_score
-        results.append(out)
+    results = [evaluate_item(item, include_faithfulness=args.faithfulness) for item in items]
+
     with open(args.output, 'w', encoding='utf-8') as f:
         for r in results:
             f.write(json.dumps(r) + '\n')
