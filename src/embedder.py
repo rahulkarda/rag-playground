@@ -19,7 +19,8 @@ The embedder class is designed for quick experimentation with different models a
 in RAG pipelines. It returns numpy arrays for easy integration with FAISS and retrieval modules.
 """
 import numpy as np
-from typing import List, Union, Callable, Optional
+from typing import List, Callable, Optional
+
 
 def cosine_similarity(a: np.ndarray, b: np.ndarray) -> float:
     """
@@ -35,20 +36,48 @@ def cosine_similarity(a: np.ndarray, b: np.ndarray) -> float:
     norm_a = np.linalg.norm(a)
     norm_b = np.linalg.norm(b)
     denom = norm_a * norm_b
-    # Avoid division by zero: if either vector is zero, return 0.0
     if denom == 0:
         return 0.0
     return float(np.dot(a, b) / denom)
+
+
+def normalize_embeddings(embeddings: np.ndarray, eps: float = 1e-8) -> np.ndarray:
+    """
+    L2-normalize rows of a 2D embedding matrix.
+    Args:
+        embeddings: numpy array of shape (N, D)
+        eps: small float to avoid division by zero
+    Returns:
+        numpy array of shape (N, D) with unit-norm rows
+    """
+    embeddings = np.asarray(embeddings)
+    norms = np.linalg.norm(embeddings, axis=1, keepdims=True)
+    return embeddings / np.maximum(norms, eps)
+
+
+def batch_cosine_similarity(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """
+    Compute pairwise cosine similarities between two embedding matrices.
+    Args:
+        a: numpy array of shape (N, D)
+        b: numpy array of shape (M, D)
+    Returns:
+        numpy array of shape (N, M) with similarities
+    """
+    a_norm = normalize_embeddings(a)
+    b_norm = normalize_embeddings(b)
+    return np.dot(a_norm, b_norm.T)
+
 
 class SentenceTransformerEmbedder:
     """
     Wrapper for sentence-transformers models.
     Provides embed(text), embed_batch(texts), and embed_batch_with_progress(texts) for generating embeddings.
-    
+
     - Use embed(text) for a single string, returns a numpy array of shape (dim,)
     - Use embed_batch(texts) for a list of strings, returns array of shape (len(texts), dim)
     - Use embed_batch_with_progress(texts, batch_size=64, progress_fn=None) to embed large corpora with progress reporting
-    
+
     Model selection: pass model_name to constructor (e.g. "all-MiniLM-L6-v2").
     Batch encoding is recommended for efficiency on large corpora.
     """
@@ -60,8 +89,7 @@ class SentenceTransformerEmbedder:
         """
         Embed a single text. Returns a numpy array.
         """
-        emb = self.model.encode([text], convert_to_numpy=True)[0]
-        return emb
+        return self.model.encode([text], convert_to_numpy=True)[0]
 
     def embed_batch(self, texts: List[str]) -> np.ndarray:
         """
@@ -87,11 +115,11 @@ class SentenceTransformerEmbedder:
         total = len(texts)
         embeddings = []
         for i in range(0, total, batch_size):
-            batch = texts[i:i+batch_size]
+            batch = texts[i:i + batch_size]
             batch_emb = self.model.encode(batch, convert_to_numpy=True)
             embeddings.append(batch_emb)
             if progress_fn:
-                progress_fn(min(i+batch_size, total), total)
+                progress_fn(min(i + batch_size, total), total)
         return np.vstack(embeddings)
 
     def embed_batch_cosine_similarity(self, texts_a: List[str], texts_b: List[str]) -> np.ndarray:
@@ -102,14 +130,7 @@ class SentenceTransformerEmbedder:
         """
         emb_a = self.embed_batch(texts_a)
         emb_b = self.embed_batch(texts_b)
-        # Normalize
-        emb_a_norm = emb_a / (np.linalg.norm(emb_a, axis=1, keepdims=True) + 1e-8)
-        emb_b_norm = emb_b / (np.linalg.norm(emb_b, axis=1, keepdims=True) + 1e-8)
-        # Compute cosine similarity matrix
-        sims = np.dot(emb_a_norm, emb_b_norm.T)
-        return sims
-
-# Factory for generic embed_fn
+        return batch_cosine_similarity(emb_a, emb_b)
 
 
 def load_embedder(model_name: str = "all-MiniLM-L6-v2") -> Callable[[str], np.ndarray]:
