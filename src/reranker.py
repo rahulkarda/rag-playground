@@ -25,7 +25,7 @@ class BM25Reranker:
     """
     def __init__(
         self,
-        k: int = 5,
+        k: Optional[int] = None,
         k1: float = 1.5,
         b: float = 0.75,
         tokenizer: Optional[Callable[[str], List[str]]] = None
@@ -48,7 +48,7 @@ class BM25Reranker:
             query (str): input query
             candidates (List[Dict]): list of dicts with 'text' field
         Returns:
-            List[Dict]: top-k reranked candidates, each with added 'bm25_score'
+            List[Dict]: reranked candidates (up to k if specified), each with added 'bm25_score'
         """
         if not candidates:
             return []
@@ -59,7 +59,8 @@ class BM25Reranker:
         bm25 = BM25Okapi(tokenized_docs, k1=self.k1, b=self.b)
         query_tokens = self._tokenize(query)
         scores = bm25.get_scores(query_tokens)
-        top_idx = np.argsort(scores)[::-1][:self.k]
+        limit = self.k if self.k is not None else len(candidates)
+        top_idx = np.argsort(scores)[::-1][:limit]
 
         return [
             {**candidates[idx], 'bm25_score': float(scores[idx])}
