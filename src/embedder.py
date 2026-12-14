@@ -6,6 +6,7 @@ This module provides:
 - Single and batch embedding functions
 - Progress-aware batch embedding for large corpora
 - Cosine similarity utilities for comparing embeddings
+- Euclidean distance utilities for comparing embeddings
 - Factory for generic embed_fn (load_embedder)
 
 Usage:
@@ -14,6 +15,7 @@ Usage:
     emb = embedder.embed("Some text")
     batch_emb = embedder.embed_batch(["Doc 1", "Doc 2"])
     sims = embedder.embed_batch_cosine_similarity(["Q1"], ["D1", "D2"])
+    dists = embedder.embed_batch_euclidean_distance(["Q1"], ["D1", "D2"])
 
 The embedder class is designed for quick experimentation with different models and embedding strategies
 in RAG pipelines. It returns numpy arrays for easy integration with FAISS and retrieval modules.
@@ -69,6 +71,41 @@ def batch_cosine_similarity(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     a_norm = normalize_embeddings(a)
     b_norm = normalize_embeddings(b)
     return np.dot(a_norm, b_norm.T)
+
+
+def euclidean_distance(a: np.ndarray, b: np.ndarray) -> float:
+    """
+    Compute Euclidean distance between two vectors.
+    Args:
+        a: numpy array
+        b: numpy array
+    Returns:
+        float: Euclidean distance >= 0
+    """
+    a = np.asarray(a)
+    b = np.asarray(b)
+    return float(np.linalg.norm(a - b))
+
+
+def batch_euclidean_distance(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """
+    Compute pairwise Euclidean distances between two embedding matrices.
+    Args:
+        a: numpy array of shape (N, D)
+        b: numpy array of shape (M, D)
+    Returns:
+        numpy array of shape (N, M) with distances
+    """
+    a = np.asarray(a)
+    b = np.asarray(b)
+    if a.size == 0 or b.size == 0:
+        n = a.shape[0] if a.ndim > 0 else 0
+        m = b.shape[0] if b.ndim > 0 else 0
+        return np.empty((n, m))
+    a_sq = np.sum(a ** 2, axis=1, keepdims=True)
+    b_sq = np.sum(b ** 2, axis=1, keepdims=True)
+    dist_sq = a_sq + b_sq.T - 2 * np.dot(a, b.T)
+    return np.sqrt(np.maximum(dist_sq, 0.0))
 
 
 class SentenceTransformerEmbedder:
@@ -135,6 +172,16 @@ class SentenceTransformerEmbedder:
         emb_a = self.embed_batch(texts_a)
         emb_b = self.embed_batch(texts_b)
         return batch_cosine_similarity(emb_a, emb_b)
+
+    def embed_batch_euclidean_distance(self, texts_a: List[str], texts_b: List[str]) -> np.ndarray:
+        """
+        Compute Euclidean distances between two batches of texts.
+        Returns an array of shape (len(texts_a), len(texts_b)) with distances.
+        Useful for comparing queries to documents, etc.
+        """
+        emb_a = self.embed_batch(texts_a)
+        emb_b = self.embed_batch(texts_b)
+        return batch_euclidean_distance(emb_a, emb_b)
 
 
 def load_embedder(model_name: str = "all-MiniLM-L6-v2") -> Callable[[str], np.ndarray]:
