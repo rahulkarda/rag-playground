@@ -51,6 +51,8 @@ def normalize_embeddings(embeddings: np.ndarray, eps: float = 1e-8) -> np.ndarra
         numpy array of shape (N, D) with unit-norm rows
     """
     embeddings = np.asarray(embeddings)
+    if embeddings.size == 0:
+        return embeddings
     norms = np.linalg.norm(embeddings, axis=1, keepdims=True)
     return embeddings / np.maximum(norms, eps)
 
@@ -112,6 +114,8 @@ class SentenceTransformerEmbedder:
         Returns:
             Numpy array of shape (len(texts), dim)
         """
+        if not texts:
+            return np.array([])
         total = len(texts)
         embeddings = []
         for i in range(0, total, batch_size):
