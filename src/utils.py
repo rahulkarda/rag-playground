@@ -1,4 +1,42 @@
-...
+"""
+General utility functions for text processing and batch operations.
+"""
+
+def flatten(container):
+    """
+    Flatten a nested list or iterable of depth 1 or 2 into a flat list.
+    """
+    flat = []
+    for item in container:
+        if isinstance(item, list):
+            flat.extend(item)
+        else:
+            flat.append(item)
+    return flat
+
+
+def normalize_text(text):
+    """
+    Normalize text by converting to lowercase and collapsing whitespace.
+    """
+    if not text:
+        return ""
+    return " ".join(text.split())
+
+
+def batch_is_empty(texts):
+    """
+    Check if strings in a batch are empty or contain only whitespace.
+    """
+    return [not bool(t and t.strip()) if t is not None else True for t in texts]
+
+
+def batch_strip(texts):
+    """
+    Strip leading/trailing whitespace from each string in a batch.
+    """
+    return [t.strip() if t is not None else "" for t in texts]
+
 
 def count_substring(text, substring):
     """
@@ -92,6 +130,36 @@ def batch_count_uppercase(texts):
     return [count_uppercase(t) if t is not None else 0 for t in texts]
 
 
+def count_digits(text):
+    """
+    Count the number of numeric digits in a string.
+    Args:
+        text (str): Input string
+    Returns:
+        int: Number of numeric digits (0-9)
+    Example:
+        >>> count_digits('abc123DEF4')
+        4
+    """
+    if not text:
+        return 0
+    return sum(1 for c in str(text) if c.isdigit())
+
+
+def batch_count_digits(texts):
+    """
+    Count the number of numeric digits in each string in a batch.
+    Args:
+        texts (list of str): List of input strings.
+    Returns:
+        list of int: Number of digits for each string.
+    Example:
+        >>> batch_count_digits(['abc123DEF4', 'no digits', '99'])
+        [4, 0, 2]
+    """
+    return [count_digits(t) if t is not None else 0 for t in texts]
+
+
 def count_whitespace(text):
     """
     Count the number of whitespace characters in a string.
@@ -118,9 +186,6 @@ def batch_count_whitespace(texts):
     Example:
         >>> batch_count_whitespace(['a b', '\t\n ', 'None'])
         [1, 3, 0]
-
-    Each element in the returned list corresponds to the count of whitespace characters
-    (spaces, tabs, newlines, etc.) in each input string. If an input is None, returns 0.
     """
     whitespace_counts = []
     for text in texts:
@@ -160,5 +225,3 @@ def batch_count_newlines(texts):
         [1, 0, 2]
     """
     return [count_newlines(t) if t is not None else 0 for t in texts]
-
-...

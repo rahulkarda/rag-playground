@@ -6,6 +6,7 @@ from src.utils import (
     batch_count_substring,
     batch_count_lowercase,
     batch_count_uppercase,
+    batch_count_digits,
     batch_count_whitespace,
     batch_count_newlines,
     batch_strip,
@@ -49,6 +50,12 @@ def test_batch_count_uppercase():
     texts = ["abcDEF", "ALLUP", "mixedCase", "", None]
     expected = [3, 5, 1, 0, 0]
     assert batch_count_uppercase(texts) == expected
+
+
+def test_batch_count_digits():
+    texts = ["abc123DEF4", "no digits", "99", "", None]
+    expected = [4, 0, 2, 0, 0]
+    assert batch_count_digits(texts) == expected
 
 
 def test_batch_count_whitespace():
