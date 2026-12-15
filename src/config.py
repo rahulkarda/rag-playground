@@ -4,9 +4,10 @@ YAML config loader utility for rag-playground.
 Provides:
 - load_yaml_config(path): parses YAML file and returns a dict.
 - save_yaml_config(config, path): dumps a dict to a YAML file.
+- merge_configs(base, override): recursively merges override dict into base dict.
 
 Usage:
-    from src.config import load_yaml_config, save_yaml_config
+    from src.config import load_yaml_config, save_yaml_config, merge_configs
     config = load_yaml_config('config.yaml')
     save_yaml_config(config, 'output_config.yaml')
 
@@ -36,3 +37,21 @@ def save_yaml_config(config: Dict[str, Any], path: str) -> None:
     """
     with open(path, 'w', encoding='utf-8') as f:
         yaml.safe_dump(config, f, default_flow_style=False, sort_keys=False)
+
+
+def merge_configs(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Recursively merge an overriding dict into a base dict.
+    Args:
+        base (dict): Base configuration dictionary.
+        override (dict): Overriding configuration dictionary.
+    Returns:
+        dict: Merged configuration dictionary.
+    """
+    result = dict(base)
+    for k, v in override.items():
+        if k in result and isinstance(result[k], dict) and isinstance(v, dict):
+            result[k] = merge_configs(result[k], v)
+        else:
+            result[k] = v
+    return result
