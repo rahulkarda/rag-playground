@@ -1,6 +1,8 @@
 """
 General utility functions for text processing and batch operations.
 """
+import string
+
 
 def flatten(container):
     """
@@ -158,6 +160,36 @@ def batch_count_digits(texts):
         [4, 0, 2]
     """
     return [count_digits(t) if t is not None else 0 for t in texts]
+
+
+def count_punctuation(text):
+    """
+    Count the number of punctuation characters in a string.
+    Args:
+        text (str): Input string
+    Returns:
+        int: Number of punctuation characters
+    Example:
+        >>> count_punctuation('Hello, world!')
+        2
+    """
+    if not text:
+        return 0
+    return sum(1 for c in str(text) if c in string.punctuation)
+
+
+def batch_count_punctuation(texts):
+    """
+    Count the number of punctuation characters in each string in a batch.
+    Args:
+        texts (list of str): List of input strings.
+    Returns:
+        list of int: Number of punctuation characters for each string.
+    Example:
+        >>> batch_count_punctuation(['Hello, world!', 'No punct', None])
+        [2, 0, 0]
+    """
+    return [count_punctuation(t) if t is not None else 0 for t in texts]
 
 
 def count_whitespace(text):
