@@ -7,7 +7,7 @@ The chunker module provides utilities for splitting text into chunks for retriev
 - Whitespace chunking
 - Statistics summarization for chunk sets
 - Various text counters (words, sentences, paragraphs, lines, tokens)
-- Batch counting utilities (sentences, tokens, uppercase, lowercase, whitespace)
+- Batch counting utilities (sentences, tokens, uppercase, lowercase, whitespace, punctuation)
 
 ## Fixed-Size Chunking
 
@@ -61,7 +61,7 @@ chunks = chunk_whitespace(text)
 
 ## Batch Counters
 
-Batch processing helpers for counting tokens, sentences, uppercase, lowercase, and whitespace characters:
+Batch processing helpers for counting tokens, sentences, uppercase, lowercase, whitespace, and punctuation characters:
 
 ```python
 from src.chunker import (
@@ -70,6 +70,7 @@ from src.chunker import (
     batch_count_uppercase,
     batch_count_lowercase,
     batch_count_whitespace,
+    batch_count_punctuation,
 )
 
 token_counts = batch_count_tokens(["a b c", "one two three four"])
@@ -77,6 +78,7 @@ sentence_counts = batch_count_sentences(["First sentence. Second.", "Single sent
 uppercase_counts = batch_count_uppercase(["abcDEF", "ALLUP"])
 lowercase_counts = batch_count_lowercase(["abcDEF", "ALLUP"])
 whitespace_counts = batch_count_whitespace(["a b c", "no_spaces"])
+punctuation_counts = batch_count_punctuation(["Hello, world!", "No punctuation"])
 ```
 
 ## Notes
