@@ -24,9 +24,9 @@ class BM25Reranker:
     This is useful as a reranking stage after initial retrieval (dense, hybrid, etc).
     """
     def __init__(
-        self,
-        k: Optional[int] = None,
-        k1: float = 1.5,
+        self, 
+        k: Optional[int] = None, 
+        k1: float = 1.5, 
         b: float = 0.75,
         tokenizer: Optional[Callable[[str], List[str]]] = None
     ):
@@ -65,4 +65,22 @@ class BM25Reranker:
         return [
             {**candidates[idx], 'bm25_score': float(scores[idx])}
             for idx in top_idx
+        ]
+
+    def rerank_batch(
+        self,
+        queries: List[str],
+        candidates_list: List[List[Dict[str, Any]]]
+    ) -> List[List[Dict[str, Any]]]:
+        """
+        Rerank candidate documents for a batch of queries.
+        Args:
+            queries (List[str]): list of input queries
+            candidates_list (List[List[Dict]]): list of candidate lists corresponding to queries
+        Returns:
+            List[List[Dict]]: reranked candidates for each query
+        """
+        return [
+            self.rerank(query, cands)
+            for query, cands in zip(queries, candidates_list)
         ]
