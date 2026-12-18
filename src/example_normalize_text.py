@@ -1,4 +1,4 @@
-from src.chunker import normalize_text
+from src.utils import normalize_text
 
 if __name__ == "__main__":
     text = "  This   is a Test.\n\nSecond   Line!\t  "
