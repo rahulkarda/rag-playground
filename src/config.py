@@ -5,11 +5,13 @@ Provides:
 - load_yaml_config(path): parses YAML file and returns a dict.
 - save_yaml_config(config, path): dumps a dict to a YAML file.
 - merge_configs(base, override): recursively merges override dict into base dict.
+- flatten_config(config, sep): flattens a nested config dictionary with dot notation.
 
 Usage:
-    from src.config import load_yaml_config, save_yaml_config, merge_configs
+    from src.config import load_yaml_config, save_yaml_config, merge_configs, flatten_config
     config = load_yaml_config('config.yaml')
     save_yaml_config(config, 'output_config.yaml')
+    flat_cfg = flatten_config(config)
 
 This utility is used for experiment configuration, model selection, and pipeline parameters.
 """
@@ -55,3 +57,26 @@ def merge_configs(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, A
         else:
             result[k] = v
     return result
+
+
+def flatten_config(config: Dict[str, Any], parent_key: str = '', sep: str = '.') -> Dict[str, Any]:
+    """
+    Flatten a nested configuration dictionary using prefix keys.
+    Args:
+        config (dict): Nested configuration dictionary.
+        parent_key (str): Prefix for keys at current level.
+        sep (str): Separator between nested key levels.
+    Returns:
+        dict: Flattened dictionary with dot-separated key paths.
+    Example:
+        >>> flatten_config({'retriever': {'k': 5}})
+        {'retriever.k': 5}
+    """
+    items = []
+    for k, v in config.items():
+        new_key = f"{parent_key}{sep}{k}" if parent_key else str(k)
+        if isinstance(v, dict):
+            items.extend(flatten_config(v, parent_key=new_key, sep=sep).items())
+        else:
+            items.append((new_key, v))
+    return dict(items)
