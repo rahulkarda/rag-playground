@@ -198,3 +198,18 @@ def batch_count_punctuation(texts: List[str]) -> List[int]:
     """
     from src.utils import count_punctuation
     return [count_punctuation(t) if t is not None else 0 for t in texts]
+
+
+def batch_count_digits(texts: List[str]) -> List[int]:
+    """
+    Count the number of digit characters in each string in a batch.
+    Args:
+        texts (list of str): List of input strings.
+    Returns:
+        list of int: Number of digit characters for each string.
+    Example:
+        >>> batch_count_digits(["abc123DEF4", "no digits", "99"])
+        [4, 0, 2]
+    """
+    from src.utils import count_digits
+    return [count_digits(t) if t is not None else 0 for t in texts]
