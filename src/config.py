@@ -27,7 +27,8 @@ def load_yaml_config(path: str) -> Dict[str, Any]:
         dict: Parsed config dictionary.
     """
     with open(path, 'r', encoding='utf-8') as f:
-        return yaml.safe_load(f)
+        data = yaml.safe_load(f)
+        return data if isinstance(data, dict) else {}
 
 
 def save_yaml_config(config: Dict[str, Any], path: str) -> None:
