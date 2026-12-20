@@ -10,11 +10,12 @@ Usage:
 """
 import argparse
 import json
+from typing import List, Dict, Any
 from src.answer_relevance_scorer import answer_relevance_score
 from src.answer_faithfulness_scorer import answer_faithfulness_score
 
 
-def load_questions(path):
+def load_questions(path: str) -> List[Dict[str, Any]]:
     """
     Load questions and ground-truth contexts from a JSONL file.
     Each line: {"question": str, "answer": str, "ground_truth": str}
@@ -27,7 +28,16 @@ def load_questions(path):
     return items
 
 
-def evaluate_item(item, include_faithfulness=False):
+def save_results(path: str, results: List[Dict[str, Any]]) -> None:
+    """
+    Save evaluation results to a JSONL file.
+    """
+    with open(path, 'w', encoding='utf-8') as f:
+        for r in results:
+            f.write(json.dumps(r) + '\n')
+
+
+def evaluate_item(item: Dict[str, Any], include_faithfulness: bool = False) -> Dict[str, Any]:
     """
     Score a single question, answer, and ground-truth entry.
     """
@@ -46,6 +56,13 @@ def evaluate_item(item, include_faithfulness=False):
     return result
 
 
+def evaluate_batch(items: List[Dict[str, Any]], include_faithfulness: bool = False) -> List[Dict[str, Any]]:
+    """
+    Score a list of question, answer, and ground-truth items.
+    """
+    return [evaluate_item(item, include_faithfulness=include_faithfulness) for item in items]
+
+
 def main():
     parser = argparse.ArgumentParser(description="RAG Evaluation CLI: answer-relevance & faithfulness scoring")
     parser.add_argument('--input', '-i', required=True,
@@ -57,12 +74,10 @@ def main():
     args = parser.parse_args()
 
     items = load_questions(args.input)
-    results = [evaluate_item(item, include_faithfulness=args.faithfulness) for item in items]
-
-    with open(args.output, 'w', encoding='utf-8') as f:
-        for r in results:
-            f.write(json.dumps(r) + '\n')
+    results = evaluate_batch(items, include_faithfulness=args.faithfulness)
+    save_results(args.output, results)
     print(f"Scored {len(results)} examples. Output written to {args.output}")
+
 
 if __name__ == '__main__':
     main()
