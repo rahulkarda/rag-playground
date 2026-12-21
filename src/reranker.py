@@ -17,19 +17,26 @@ Relies on rank_bm25 for sparse keyword matching. Designed for quick experimentat
 from typing import List, Dict, Any, Optional, Callable
 import numpy as np
 
+try:
+    from rank_bm25 import BM25Okapi
+except ImportError:
+    BM25Okapi = None
+
+
 class BM25Reranker:
     """
-    Prototype BM25 reranker: takes a query and a list of candidate documents,
-    scores each candidate using BM25, and returns top-k reranked candidates.
-    This is useful as a reranking stage after initial retrieval (dense, hybrid, etc).
+    BM25 reranker: scores candidate documents against a query using BM25
+    keyword matching and returns top-k reranked results.
     """
-    def __init__(
+    def __init__( 
         self, 
         k: Optional[int] = None, 
         k1: float = 1.5, 
         b: float = 0.75,
         tokenizer: Optional[Callable[[str], List[str]]] = None
     ):
+        if k is not None and k <= 0:
+            raise ValueError("k must be a positive integer if specified")
         self.k = k
         self.k1 = k1
         self.b = b
@@ -38,8 +45,22 @@ class BM25Reranker:
     def _tokenize(self, text: str) -> List[str]:
         if self.tokenizer is not None:
             return self.tokenizer(text)
-        # Simple whitespace tokenizer
         return text.lower().split()
+
+    def _compute_scores(self, query: str, docs: List[str]) -> np.ndarray:
+        """
+        Compute BM25 scores for a list of document strings against a query.
+        """
+        if BM25Okapi is None:
+            raise ImportError("rank_bm25 is required for BM25Reranker. Install via `pip install rank-bm25`.")
+
+        query_tokens = self._tokenize(query)
+        if not query_tokens:
+            return np.zeros(len(docs), dtype=float)
+
+        tokenized_docs = [self._tokenize(doc) for doc in docs]
+        bm25 = BM25Okapi(tokenized_docs, k1=self.k1, b=self.b)
+        return np.asarray(bm25.get_scores(query_tokens), dtype=float)
 
     def rerank(self, query: str, candidates: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
@@ -53,18 +74,15 @@ class BM25Reranker:
         if not candidates:
             return []
 
-        from rank_bm25 import BM25Okapi
-        docs = [cand['text'] for cand in candidates]
-        tokenized_docs = [self._tokenize(doc) for doc in docs]
-        bm25 = BM25Okapi(tokenized_docs, k1=self.k1, b=self.b)
-        query_tokens = self._tokenize(query)
-        scores = bm25.get_scores(query_tokens)
+        docs = [cand.get('text', '') for cand in candidates]
+        scores = self._compute_scores(query, docs)
+
         limit = self.k if self.k is not None else len(candidates)
-        top_idx = np.argsort(scores)[::-1][:limit]
+        top_indices = np.argsort(scores)[::-1][:limit]
 
         return [
             {**candidates[idx], 'bm25_score': float(scores[idx])}
-            for idx in top_idx
+            for idx in top_indices
         ]
 
     def rerank_batch(
@@ -80,6 +98,11 @@ class BM25Reranker:
         Returns:
             List[List[Dict]]: reranked candidates for each query
         """
+        if len(queries) != len(candidates_list):
+            raise ValueError(
+                f"Number of queries ({len(queries)}) does not match candidates_list ({len(candidates_list)})"
+            )
+
         return [
             self.rerank(query, cands)
             for query, cands in zip(queries, candidates_list)
