@@ -1,5 +1,11 @@
 import pytest
-from src.config import load_yaml_config, save_yaml_config, merge_configs
+from src.config import (
+    load_yaml_config,
+    save_yaml_config,
+    merge_configs,
+    flatten_config,
+    unflatten_config,
+)
 
 
 def test_merge_configs_flat():
@@ -32,3 +38,18 @@ def test_save_and_load_yaml_config(tmp_path):
     save_yaml_config(data, str(config_path))
     loaded = load_yaml_config(str(config_path))
     assert loaded == data
+
+
+def test_flatten_and_unflatten_config():
+    nested = {
+        "retriever": {"k": 5, "type": "dense"},
+        "chunker": {"size": 512},
+    }
+    flat = flatten_config(nested)
+    assert flat == {
+        "retriever.k": 5,
+        "retriever.type": "dense",
+        "chunker.size": 512,
+    }
+    unflattened = unflatten_config(flat)
+    assert unflattened == nested

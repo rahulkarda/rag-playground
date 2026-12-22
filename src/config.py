@@ -6,12 +6,14 @@ Provides:
 - save_yaml_config(config, path): dumps a dict to a YAML file.
 - merge_configs(base, override): recursively merges override dict into base dict.
 - flatten_config(config, sep): flattens a nested config dictionary with dot notation.
+- unflatten_config(flat_config, sep): converts a flattened config dict back to nested structure.
 
 Usage:
-    from src.config import load_yaml_config, save_yaml_config, merge_configs, flatten_config
+    from src.config import load_yaml_config, save_yaml_config, merge_configs, flatten_config, unflatten_config
     config = load_yaml_config('config.yaml')
     save_yaml_config(config, 'output_config.yaml')
     flat_cfg = flatten_config(config)
+    nested_cfg = unflatten_config(flat_cfg)
 
 This utility is used for experiment configuration, model selection, and pipeline parameters.
 """
@@ -81,3 +83,27 @@ def flatten_config(config: Dict[str, Any], parent_key: str = '', sep: str = '.')
         else:
             items.append((new_key, v))
     return dict(items)
+
+
+def unflatten_config(flat_config: Dict[str, Any], sep: str = '.') -> Dict[str, Any]:
+    """
+    Unflatten a dot-separated configuration dictionary back into a nested dict.
+    Args:
+        flat_config (dict): Flattened dictionary with dot-separated key paths.
+        sep (str): Separator between nested key levels.
+    Returns:
+        dict: Nested configuration dictionary.
+    Example:
+        >>> unflatten_config({'retriever.k': 5})
+        {'retriever': {'k': 5}}
+    """
+    result: Dict[str, Any] = {}
+    for key, value in flat_config.items():
+        parts = key.split(sep)
+        d = result
+        for part in parts[:-1]:
+            if part not in d or not isinstance(d[part], dict):
+                d[part] = {}
+            d = d[part]
+        d[parts[-1]] = value
+    return result
