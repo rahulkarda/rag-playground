@@ -78,7 +78,7 @@ class BM25Reranker:
         scores = self._compute_scores(query, docs)
 
         limit = self.k if self.k is not None else len(candidates)
-        top_indices = np.argsort(scores)[::-1][:limit]
+        top_indices = np.argsort(-scores, kind='stable')[:limit]
 
         return [
             {**candidates[idx], 'bm25_score': float(scores[idx])}
