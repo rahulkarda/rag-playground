@@ -33,7 +33,8 @@ class BM25Reranker:
         k: Optional[int] = None, 
         k1: float = 1.5, 
         b: float = 0.75,
-        tokenizer: Optional[Callable[[str], List[str]]] = None
+        tokenizer: Optional[Callable[[str], List[str]]] = None,
+        score_threshold: Optional[float] = None
     ):
         if k is not None and k <= 0:
             raise ValueError("k must be a positive integer if specified")
@@ -41,6 +42,7 @@ class BM25Reranker:
         self.k1 = k1
         self.b = b
         self.tokenizer = tokenizer
+        self.score_threshold = score_threshold
 
     def _tokenize(self, text: str) -> List[str]:
         if self.tokenizer is not None:
@@ -62,12 +64,18 @@ class BM25Reranker:
         bm25 = BM25Okapi(tokenized_docs, k1=self.k1, b=self.b)
         return np.asarray(bm25.get_scores(query_tokens), dtype=float)
 
-    def rerank(self, query: str, candidates: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def rerank(
+        self,
+        query: str,
+        candidates: List[Dict[str, Any]],
+        score_threshold: Optional[float] = None
+    ) -> List[Dict[str, Any]]:
         """
         Rerank candidates using BM25 keyword matching.
         Args:
             query (str): input query
             candidates (List[Dict]): list of dicts with 'text' field
+            score_threshold (float, optional): minimum BM25 score to include candidate
         Returns:
             List[Dict]: reranked candidates (up to k if specified), each with added 'bm25_score'
         """
@@ -78,23 +86,33 @@ class BM25Reranker:
         scores = self._compute_scores(query, docs)
 
         limit = self.k if self.k is not None else len(candidates)
-        top_indices = np.argsort(-scores, kind='stable')[:limit]
+        top_indices = np.argsort(-scores, kind='stable')
 
-        return [
-            {**candidates[idx], 'bm25_score': float(scores[idx])}
-            for idx in top_indices
-        ]
+        threshold = score_threshold if score_threshold is not None else self.score_threshold
+
+        results = []
+        for idx in top_indices:
+            score = float(scores[idx])
+            if threshold is not None and score < threshold:
+                continue
+            results.append({**candidates[idx], 'bm25_score': score})
+            if len(results) == limit:
+                break
+
+        return results
 
     def rerank_batch(
         self,
         queries: List[str],
-        candidates_list: List[List[Dict[str, Any]]]
+        candidates_list: List[List[Dict[str, Any]]],
+        score_threshold: Optional[float] = None
     ) -> List[List[Dict[str, Any]]]:
         """
         Rerank candidate documents for a batch of queries.
         Args:
             queries (List[str]): list of input queries
             candidates_list (List[List[Dict]]): list of candidate lists corresponding to queries
+            score_threshold (float, optional): minimum BM25 score to include candidate
         Returns:
             List[List[Dict]]: reranked candidates for each query
         """
@@ -104,6 +122,6 @@ class BM25Reranker:
             )
 
         return [
-            self.rerank(query, cands)
+            self.rerank(query, cands, score_threshold=score_threshold)
             for query, cands in zip(queries, candidates_list)
         ]
