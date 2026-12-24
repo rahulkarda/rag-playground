@@ -36,6 +36,16 @@ class BM25Reranker:
         tokenizer: Optional[Callable[[str], List[str]]] = None,
         score_threshold: Optional[float] = None
     ):
+        """
+        Initialize the BM25 reranker.
+
+        Args:
+            k (int, optional): Maximum number of candidates to return. Returns all if None.
+            k1 (float): BM25 term frequency saturation parameter (default 1.5).
+            b (float): BM25 document length normalization parameter (default 0.75).
+            tokenizer (callable, optional): Custom tokenizer function taking str and returning list of tokens.
+            score_threshold (float, optional): Default minimum BM25 score filter threshold.
+        """
         if k is not None and k <= 0:
             raise ValueError("k must be a positive integer if specified")
         self.k = k
@@ -65,7 +75,7 @@ class BM25Reranker:
         return np.asarray(bm25.get_scores(query_tokens), dtype=float)
 
     def rerank(
-        self,
+        self, 
         query: str,
         candidates: List[Dict[str, Any]],
         score_threshold: Optional[float] = None
@@ -102,7 +112,7 @@ class BM25Reranker:
         return results
 
     def rerank_batch(
-        self,
+        self, 
         queries: List[str],
         candidates_list: List[List[Dict[str, Any]]],
         score_threshold: Optional[float] = None
