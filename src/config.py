@@ -2,6 +2,9 @@
 YAML config loader utility for rag-playground.
 
 Provides:
+- DEFAULT_CONFIG: baseline hyperparameter dictionary for pipeline components.
+- get_default_config(): returns a deep copy of DEFAULT_CONFIG.
+- load_config(path, overrides): loads config with defaults and optional overrides.
 - load_yaml_config(path): parses YAML file and returns a dict.
 - save_yaml_config(config, path): dumps a dict to a YAML file.
 - merge_configs(base, override): recursively merges override dict into base dict.
@@ -9,16 +12,49 @@ Provides:
 - unflatten_config(flat_config, sep): converts a flattened config dict back to nested structure.
 
 Usage:
-    from src.config import load_yaml_config, save_yaml_config, merge_configs, flatten_config, unflatten_config
-    config = load_yaml_config('config.yaml')
-    save_yaml_config(config, 'output_config.yaml')
-    flat_cfg = flatten_config(config)
-    nested_cfg = unflatten_config(flat_cfg)
-
-This utility is used for experiment configuration, model selection, and pipeline parameters.
+    from src.config import load_config, get_default_config
+    config = load_config('config.yaml', overrides={'retriever': {'top_k': 10}})
 """
+import copy
+from typing import Any, Dict, Optional
 import yaml
-from typing import Any, Dict
+
+
+DEFAULT_CONFIG: Dict[str, Any] = {
+    "chunker": {
+        "chunk_size": 512,
+        "chunk_overlap": 128,
+        "strategy": "fixed",
+    },
+    "embedder": {
+        "model_name": "all-MiniLM-L6-v2",
+        "batch_size": 32,
+        "normalize": True,
+    },
+    "retriever": {
+        "strategy": "hybrid",
+        "top_k": 5,
+        "rrf_k": 60,
+    },
+    "reranker": {
+        "enabled": False,
+        "top_k": 3,
+        "min_score": 0.0,
+    },
+    "generator": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0.0,
+        "max_tokens": 512,
+    },
+}
+
+
+def get_default_config() -> Dict[str, Any]:
+    """
+    Return a deep copy of the default pipeline configuration.
+    """
+    return copy.deepcopy(DEFAULT_CONFIG)
+
 
 def load_yaml_config(path: str) -> Dict[str, Any]:
     """
@@ -60,6 +96,25 @@ def merge_configs(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, A
         else:
             result[k] = v
     return result
+
+
+def load_config(path: Optional[str] = None, overrides: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """
+    Load pipeline configuration with defaults as baseline.
+    Optionally merges file configuration and in-memory overrides.
+    Args:
+        path: Optional path to YAML configuration file.
+        overrides: Optional nested dict of overrides.
+    Returns:
+        dict: Merged configuration dictionary.
+    """
+    config = get_default_config()
+    if path:
+        file_config = load_yaml_config(path)
+        config = merge_configs(config, file_config)
+    if overrides:
+        config = merge_configs(config, overrides)
+    return config
 
 
 def flatten_config(config: Dict[str, Any], parent_key: str = '', sep: str = '.') -> Dict[str, Any]:

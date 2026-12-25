@@ -1,5 +1,8 @@
 import pytest
 from src.config import (
+    DEFAULT_CONFIG,
+    get_default_config,
+    load_config,
     load_yaml_config,
     save_yaml_config,
     merge_configs,
@@ -53,3 +56,31 @@ def test_flatten_and_unflatten_config():
     }
     unflattened = unflatten_config(flat)
     assert unflattened == nested
+
+
+def test_get_default_config():
+    cfg1 = get_default_config()
+    cfg2 = get_default_config()
+    assert cfg1 == cfg2
+    cfg1["chunker"]["chunk_size"] = 1024
+    assert cfg2["chunker"]["chunk_size"] == 512
+
+
+def test_load_config_defaults_and_overrides(tmp_path):
+    # default fallback
+    cfg = load_config()
+    assert cfg["chunker"]["chunk_size"] == 512
+    assert cfg["retriever"]["top_k"] == 5
+
+    # in-memory override
+    cfg = load_config(overrides={"chunker": {"chunk_size": 256}})
+    assert cfg["chunker"]["chunk_size"] == 256
+    assert cfg["chunker"]["chunk_overlap"] == 128
+
+    # file config + override
+    config_path = tmp_path / "custom.yaml"
+    save_yaml_config({"retriever": {"top_k": 10}, "chunker": {"chunk_size": 1024}}, str(config_path))
+    cfg = load_config(str(config_path), overrides={"chunker": {"chunk_overlap": 64}})
+    assert cfg["retriever"]["top_k"] == 10
+    assert cfg["chunker"]["chunk_size"] == 1024
+    assert cfg["chunker"]["chunk_overlap"] == 64
