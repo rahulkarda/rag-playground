@@ -10,7 +10,7 @@ Usage:
 """
 import argparse
 import json
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from src.answer_relevance_scorer import answer_relevance_score
 from src.answer_faithfulness_scorer import answer_faithfulness_score
 
@@ -20,12 +20,8 @@ def load_questions(path: str) -> List[Dict[str, Any]]:
     Load questions and ground-truth contexts from a JSONL file.
     Each line: {"question": str, "answer": str, "ground_truth": str}
     """
-    items = []
     with open(path, 'r', encoding='utf-8') as f:
-        for line in f:
-            if line.strip():
-                items.append(json.loads(line))
-    return items
+        return [json.loads(line) for line in f if line.strip()]
 
 
 def save_results(path: str, results: List[Dict[str, Any]]) -> None:
@@ -33,26 +29,26 @@ def save_results(path: str, results: List[Dict[str, Any]]) -> None:
     Save evaluation results to a JSONL file.
     """
     with open(path, 'w', encoding='utf-8') as f:
-        for r in results:
-            f.write(json.dumps(r) + '\n')
+        for result in results:
+            f.write(json.dumps(result) + '\n')
 
 
 def evaluate_item(item: Dict[str, Any], include_faithfulness: bool = False) -> Dict[str, Any]:
     """
     Score a single question, answer, and ground-truth entry.
     """
-    q = item.get('question', '')
-    ans = item.get('answer', '')
-    gt = item.get('ground_truth', '')
+    question = item.get('question', '')
+    answer = item.get('answer', '')
+    ground_truth = item.get('ground_truth', '')
 
     result = {
-        'question': q,
-        'answer': ans,
-        'ground_truth': gt,
-        'relevance_score': answer_relevance_score(q, ans, gt)
+        'question': question,
+        'answer': answer,
+        'ground_truth': ground_truth,
+        'relevance_score': answer_relevance_score(question, answer, ground_truth),
     }
     if include_faithfulness:
-        result['faithfulness_score'] = answer_faithfulness_score(ans, gt)
+        result['faithfulness_score'] = answer_faithfulness_score(answer, ground_truth)
     return result
 
 
@@ -63,16 +59,30 @@ def evaluate_batch(items: List[Dict[str, Any]], include_faithfulness: bool = Fal
     return [evaluate_item(item, include_faithfulness=include_faithfulness) for item in items]
 
 
-def main():
-    parser = argparse.ArgumentParser(description="RAG Evaluation CLI: answer-relevance & faithfulness scoring")
-    parser.add_argument('--input', '-i', required=True,
-                        help='Path to JSONL file with question, answer, ground_truth')
-    parser.add_argument('--output', '-o', required=True,
-                        help='Path to write scored results (JSONL)')
-    parser.add_argument('--faithfulness', action='store_true',
-                        help='Include answer faithfulness scoring')
-    args = parser.parse_args()
+def parse_args(args: Optional[List[str]] = None) -> argparse.Namespace:
+    """
+    Parse command-line arguments for evaluation CLI.
+    """
+    parser = argparse.ArgumentParser(
+        description="RAG Evaluation CLI: answer-relevance & faithfulness scoring"
+    )
+    parser.add_argument(
+        '--input', '-i', required=True,
+        help='Path to JSONL file with question, answer, ground_truth'
+    )
+    parser.add_argument(
+        '--output', '-o', required=True,
+        help='Path to write scored results (JSONL)'
+    )
+    parser.add_argument(
+        '--faithfulness', action='store_true',
+        help='Include answer faithfulness scoring'
+    )
+    return parser.parse_args(args)
 
+
+def main() -> None:
+    args = parse_args()
     items = load_questions(args.input)
     results = evaluate_batch(items, include_faithfulness=args.faithfulness)
     save_results(args.output, results)
