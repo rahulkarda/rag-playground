@@ -36,10 +36,14 @@ def save_results(path: str, results: List[Dict[str, Any]]) -> None:
 def evaluate_item(item: Dict[str, Any], include_faithfulness: bool = False) -> Dict[str, Any]:
     """
     Score a single question, answer, and ground-truth entry.
+    Supports 'ground_truth', 'context', or 'contexts' keys and handles list inputs.
     """
     question = item.get('question', '')
     answer = item.get('answer', '')
-    ground_truth = item.get('ground_truth', '')
+    ground_truth = item.get('ground_truth') or item.get('context') or item.get('contexts') or ''
+
+    if isinstance(ground_truth, list):
+        ground_truth = " ".join(str(c) for c in ground_truth if c)
 
     result = {
         'question': question,
