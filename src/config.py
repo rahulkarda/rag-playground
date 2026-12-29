@@ -130,6 +130,8 @@ def flatten_config(config: Dict[str, Any], parent_key: str = '', sep: str = '.')
         >>> flatten_config({'retriever': {'k': 5}})
         {'retriever.k': 5}
     """
+    if not isinstance(config, dict):
+        return {}
     items = []
     for k, v in config.items():
         new_key = f"{parent_key}{sep}{k}" if parent_key else str(k)
@@ -152,9 +154,11 @@ def unflatten_config(flat_config: Dict[str, Any], sep: str = '.') -> Dict[str, A
         >>> unflatten_config({'retriever.k': 5})
         {'retriever': {'k': 5}}
     """
+    if not isinstance(flat_config, dict):
+        return {}
     result: Dict[str, Any] = {}
     for key, value in flat_config.items():
-        parts = key.split(sep)
+        parts = str(key).split(sep)
         d = result
         for part in parts[:-1]:
             if part not in d or not isinstance(d[part], dict):
