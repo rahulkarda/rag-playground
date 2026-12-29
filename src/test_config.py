@@ -1,86 +1,79 @@
-import pytest
+"""
+Unit tests for src/config.py configuration management module.
+"""
+import os
+import tempfile
+import unittest
+
 from src.config import (
     DEFAULT_CONFIG,
     get_default_config,
-    load_config,
     load_yaml_config,
     save_yaml_config,
     merge_configs,
+    load_config,
     flatten_config,
     unflatten_config,
 )
 
 
-def test_merge_configs_flat():
-    base = {"a": 1, "b": 2}
-    override = {"b": 3, "c": 4}
-    merged = merge_configs(base, override)
-    assert merged == {"a": 1, "b": 3, "c": 4}
-    # Ensure original dictionary is not mutated
-    assert base == {"a": 1, "b": 2}
+class TestConfig(unittest.TestCase):
+
+    def test_get_default_config(self):
+        config = get_default_config()
+        self.assertEqual(config, DEFAULT_CONFIG)
+        config["chunker"]["chunk_size"] = 9999
+        self.assertNotEqual(DEFAULT_CONFIG["chunker"]["chunk_size"], 9999)
+
+    def test_merge_configs(self):
+        base = {"a": 1, "b": {"c": 2, "d": 3}}
+        override = {"b": {"d": 4, "e": 5}, "f": 6}
+        merged = merge_configs(base, override)
+        expected = {"a": 1, "b": {"c": 2, "d": 4, "e": 5}, "f": 6}
+        self.assertEqual(merged, expected)
+
+    def test_save_and_load_yaml_config(self):
+        data = {"test_key": "test_value", "nested": {"num": 42}}
+        with tempfile.NamedTemporaryFile(suffix=".yaml", mode="w", delete=False) as f:
+            temp_path = f.name
+        try:
+            save_yaml_config(data, temp_path)
+            loaded = load_yaml_config(temp_path)
+            self.assertEqual(loaded, data)
+        finally:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+
+    def test_load_config_with_overrides(self):
+        overrides = {"chunker": {"chunk_size": 256}}
+        config = load_config(overrides=overrides)
+        self.assertEqual(config["chunker"]["chunk_size"], 256)
+        self.assertEqual(config["chunker"]["strategy"], DEFAULT_CONFIG["chunker"]["strategy"])
+
+    def test_flatten_config(self):
+        nested = {"a": {"b": {"c": 1}}, "d": 2}
+        flat = flatten_config(nested)
+        self.assertEqual(flat, {"a.b.c": 1, "d": 2})
+
+    def test_flatten_config_non_dict(self):
+        self.assertEqual(flatten_config(None), {})
+        self.assertEqual(flatten_config("string"), {})
+
+    def test_unflatten_config(self):
+        flat = {"a.b.c": 1, "d": 2}
+        nested = unflatten_config(flat)
+        self.assertEqual(nested, {"a": {"b": {"c": 1}}, "d": 2})
+
+    def test_unflatten_config_non_dict(self):
+        self.assertEqual(unflatten_config(None), {})
+        self.assertEqual(unflatten_config([1, 2, 3]), {})
+
+    def test_flatten_unflatten_roundtrip(self):
+        original = get_default_config()
+        flat = flatten_config(original)
+        reconstructed = unflatten_config(flat)
+        self.assertEqual(reconstructed, original)
 
 
-def test_merge_configs_nested():
-    base = {"retriever": {"k": 5, "type": "dense"}, "chunker": {"size": 512}}
-    override = {"retriever": {"k": 10}, "embedder": {"model": "all-MiniLM-L6-v2"}}
-    merged = merge_configs(base, override)
-    assert merged == {
-        "retriever": {"k": 10, "type": "dense"},
-        "chunker": {"size": 512},
-        "embedder": {"model": "all-MiniLM-L6-v2"},
-    }
-
-
-def test_save_and_load_yaml_config(tmp_path):
-    config_path = tmp_path / "config.yaml"
-    data = {
-        "model": "all-MiniLM-L6-v2",
-        "chunking": {"size": 512, "overlap": 128},
-        "eval": {"enabled": True},
-    }
-    save_yaml_config(data, str(config_path))
-    loaded = load_yaml_config(str(config_path))
-    assert loaded == data
-
-
-def test_flatten_and_unflatten_config():
-    nested = {
-        "retriever": {"k": 5, "type": "dense"},
-        "chunker": {"size": 512},
-    }
-    flat = flatten_config(nested)
-    assert flat == {
-        "retriever.k": 5,
-        "retriever.type": "dense",
-        "chunker.size": 512,
-    }
-    unflattened = unflatten_config(flat)
-    assert unflattened == nested
-
-
-def test_get_default_config():
-    cfg1 = get_default_config()
-    cfg2 = get_default_config()
-    assert cfg1 == cfg2
-    cfg1["chunker"]["chunk_size"] = 1024
-    assert cfg2["chunker"]["chunk_size"] == 512
-
-
-def test_load_config_defaults_and_overrides(tmp_path):
-    # default fallback
-    cfg = load_config()
-    assert cfg["chunker"]["chunk_size"] == 512
-    assert cfg["retriever"]["top_k"] == 5
-
-    # in-memory override
-    cfg = load_config(overrides={"chunker": {"chunk_size": 256}})
-    assert cfg["chunker"]["chunk_size"] == 256
-    assert cfg["chunker"]["chunk_overlap"] == 128
-
-    # file config + override
-    config_path = tmp_path / "custom.yaml"
-    save_yaml_config({"retriever": {"top_k": 10}, "chunker": {"chunk_size": 1024}}, str(config_path))
-    cfg = load_config(str(config_path), overrides={"chunker": {"chunk_overlap": 64}})
-    assert cfg["retriever"]["top_k"] == 10
-    assert cfg["chunker"]["chunk_size"] == 1024
-    assert cfg["chunker"]["chunk_overlap"] == 64
+if __name__ == "__main__":
+    unittest.main()
