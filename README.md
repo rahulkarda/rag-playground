@@ -73,6 +73,22 @@ print(stats)
 
 See `src/chunker.py` for additional utilities: word/sentence/paragraph/line/token counters.
 
+## Configuration
+
+Manage pipeline settings using `src.config`:
+
+```python
+from src.config import load_config, get_default_config
+
+# Get default configuration dictionary
+config = get_default_config()
+
+# Load config from YAML file with runtime overrides
+config = load_config("config.yaml", overrides={"retriever": {"top_k": 10}})
+```
+
+Configured sections include `chunker`, `embedder`, `retriever`, `reranker`, and `generator`.
+
 ## FAQ
 
 **Q:** Why do I get `ModuleNotFoundError: No module named 'sentence_transformers'`?
