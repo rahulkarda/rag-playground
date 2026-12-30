@@ -10,10 +10,12 @@ Provides:
 - merge_configs(base, override): recursively merges override dict into base dict.
 - flatten_config(config, sep): flattens a nested config dictionary with dot notation.
 - unflatten_config(flat_config, sep): converts a flattened config dict back to nested structure.
+- get_config_value(config, key_path, default, sep): retrieves a nested value using a key path.
 
 Usage:
-    from src.config import load_config, get_default_config
+    from src.config import load_config, get_default_config, get_config_value
     config = load_config('config.yaml', overrides={'retriever': {'top_k': 10}})
+    top_k = get_config_value(config, 'retriever.top_k', default=5)
 """
 import copy
 from typing import Any, Dict, Optional
@@ -166,3 +168,29 @@ def unflatten_config(flat_config: Dict[str, Any], sep: str = '.') -> Dict[str, A
             d = d[part]
         d[parts[-1]] = value
     return result
+
+
+def get_config_value(config: Dict[str, Any], key_path: str, default: Any = None, sep: str = '.') -> Any:
+    """
+    Retrieve a nested value from a configuration dictionary using a key path.
+    Args:
+        config (dict): Nested configuration dictionary.
+        key_path (str): Separated key path (e.g. 'retriever.top_k').
+        default (Any): Default value to return if key path is not found.
+        sep (str): Key path separator string.
+    Returns:
+        Any: Value at key path or default.
+    Example:
+        >>> get_config_value({'retriever': {'top_k': 5}}, 'retriever.top_k')
+        5
+    """
+    if not isinstance(config, dict) or not key_path:
+        return default
+    parts = str(key_path).split(sep)
+    current: Any = config
+    for part in parts:
+        if isinstance(current, dict) and part in current:
+            current = current[part]
+        else:
+            return default
+    return current
