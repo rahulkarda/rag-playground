@@ -89,6 +89,18 @@ config = load_config("config.yaml", overrides={"retriever": {"top_k": 10}})
 
 Configured sections include `chunker`, `embedder`, `retriever`, `reranker`, and `generator`.
 
+## Reranking
+
+Rerank candidate documents using BM25 keyword matching with `src.reranker`:
+
+```python
+from src.reranker import BM25Reranker
+
+candidates = [{"text": "Doc 1 text"}, {"text": "Doc 2 text"}]
+reranker = BM25Reranker(k=3, score_threshold=0.1)
+reranked = reranker.rerank("query text", candidates)
+```
+
 ## FAQ
 
 **Q:** Why do I get `ModuleNotFoundError: No module named 'sentence_transformers'`?
