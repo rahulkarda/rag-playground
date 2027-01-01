@@ -5,7 +5,7 @@ Provides a command-line interface to score questions, answers, and ground-truth 
 using built-in relevance and faithfulness metrics. Input and output files are formatted as JSONL.
 
 Usage:
-    python -m src.eval_cli --input questions.jsonl --output results.jsonl [--faithfulness] [--min-relevance 0.5]
+    python -m src.eval_cli --input questions.jsonl --output results.jsonl [--faithfulness] [--min-relevance 0.5] [--min-faithfulness 0.5]
     python -m src.main --input questions.jsonl --output results.jsonl [--faithfulness]
 """
 import argparse
@@ -60,14 +60,17 @@ def evaluate_batch(
     items: List[Dict[str, Any]],
     include_faithfulness: bool = False,
     min_relevance: Optional[float] = None,
+    min_faithfulness: Optional[float] = None,
 ) -> List[Dict[str, Any]]:
     """
     Score a list of question, answer, and ground-truth items.
-    Optionally filter results with relevance score below min_relevance.
+    Optionally filter results with relevance or faithfulness score below thresholds.
     """
     results = [evaluate_item(item, include_faithfulness=include_faithfulness) for item in items]
     if min_relevance is not None:
         results = [r for r in results if r.get('relevance_score', 0.0) >= min_relevance]
+    if min_faithfulness is not None:
+        results = [r for r in results if r.get('faithfulness_score', 0.0) >= min_faithfulness]
     return results
 
 
@@ -117,6 +120,10 @@ def parse_args(args: Optional[List[str]] = None) -> argparse.Namespace:
         '--min-relevance', type=float, default=None,
         help='Optional minimum relevance threshold to filter results'
     )
+    parser.add_argument(
+        '--min-faithfulness', type=float, default=None,
+        help='Optional minimum faithfulness threshold to filter results'
+    )
     return parser.parse_args(args)
 
 
@@ -127,6 +134,7 @@ def main() -> None:
         items,
         include_faithfulness=args.faithfulness,
         min_relevance=args.min_relevance,
+        min_faithfulness=args.min_faithfulness,
     )
     save_results(args.output, results)
     summary = compute_summary(results)
