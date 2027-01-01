@@ -9,7 +9,7 @@ Usage:
     python -m src.main --input questions.jsonl --output results.jsonl [--faithfulness]
 """
 import argparse
-import json
+json
 from typing import List, Dict, Any, Optional
 from src.answer_relevance_scorer import answer_relevance_score
 from src.answer_faithfulness_scorer import answer_faithfulness_score
@@ -33,6 +33,16 @@ def save_results(path: str, results: List[Dict[str, Any]]) -> None:
             f.write(json.dumps(result) + '\n')
 
 
+def extract_ground_truth(item: Dict[str, Any]) -> str:
+    """
+    Extract ground-truth context from item supporting multiple key aliases and types.
+    """
+    raw_truth = item.get('ground_truth') or item.get('context') or item.get('contexts') or ''
+    if isinstance(raw_truth, list):
+        return " ".join(str(c) for c in raw_truth if c)
+    return str(raw_truth)
+
+
 def evaluate_item(item: Dict[str, Any], include_faithfulness: bool = False) -> Dict[str, Any]:
     """
     Score a single question, answer, and ground-truth entry.
@@ -40,10 +50,7 @@ def evaluate_item(item: Dict[str, Any], include_faithfulness: bool = False) -> D
     """
     question = item.get('question', '')
     answer = item.get('answer', '')
-    ground_truth = item.get('ground_truth') or item.get('context') or item.get('contexts') or ''
-
-    if isinstance(ground_truth, list):
-        ground_truth = " ".join(str(c) for c in ground_truth if c)
+    ground_truth = extract_ground_truth(item)
 
     result = {
         'question': question,
@@ -97,6 +104,19 @@ def compute_summary(results: List[Dict[str, Any]]) -> Dict[str, Any]:
     return summary
 
 
+def format_summary(summary: Dict[str, Any]) -> str:
+    """
+    Format evaluation summary metrics into a readable string.
+    """
+    if summary.get("count", 0) == 0:
+        return "Summary: 0 examples evaluated."
+
+    summary_str = f"Summary: mean_relevance={summary['mean_relevance']:.4f}"
+    if "mean_faithfulness" in summary:
+        summary_str += f", mean_faithfulness={summary['mean_faithfulness']:.4f}"
+    return summary_str
+
+
 def parse_args(args: Optional[List[str]] = None) -> argparse.Namespace:
     """
     Parse command-line arguments for evaluation CLI.
@@ -141,10 +161,7 @@ def main() -> None:
 
     print(f"Scored {len(results)} examples. Output written to {args.output}")
     if summary["count"] > 0:
-        summary_str = f"Summary: mean_relevance={summary['mean_relevance']:.4f}"
-        if "mean_faithfulness" in summary:
-            summary_str += f", mean_faithfulness={summary['mean_faithfulness']:.4f}"
-        print(summary_str)
+        print(format_summary(summary))
 
 
 if __name__ == '__main__':
